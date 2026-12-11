@@ -1,0 +1,7 @@
+# Elnox
+
+> Draft documentation for Elnox. This index only lists reviewed pages; it does not describe all features.
+
+## Webapp
+
+- [Webapp authentication: one owner per Elnox](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/webapp-auth.md): What signing in grants and why the owner warning appears.
