@@ -5,3 +5,8 @@
 ## Webapp
 
 - [Webapp authentication: one owner per Elnox](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/webapp-auth.md): What signing in grants and why the owner warning appears.
+
+## Agent configuration
+
+- [Context files](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/context-files.md): Project instructions, context file precedence and discovery.
+- [Personality and SOUL.md](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/personality.md): The global persona file and session personality settings.

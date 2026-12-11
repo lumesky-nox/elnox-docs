@@ -5,4 +5,8 @@ Elnox is an AI agent based on Hermes Agent, the open-source project from Nous Re
 This is a draft manual. It does not cover the full app or provide installer and update instructions yet.
 
 - [Webapp authentication: one owner per Elnox](docs/webapp-auth.md#one-owner-per-elnox)
+- [Context files](docs/context-files.md)
+- [Personality and SOUL.md](docs/personality.md)
 - [Documentation index](llms.txt)
+
+Adapted guides retain the upstream MIT license and copyright notice.
