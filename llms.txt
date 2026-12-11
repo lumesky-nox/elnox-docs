@@ -37,3 +37,10 @@
 - [CLI commands](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/reference/cli-commands.md): Common terminal commands and their options.
 - [Slash commands](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/reference/slash-commands.md): Common in-chat commands.
 - [Security](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/security.md): Approvals, credentials, and TLS certificate trust.
+
+## Troubleshooting and data management
+
+- [Troubleshooting agent quality](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/guides/troubleshooting-agent-quality.md): Diagnose model selection, context, memory and skill loading.
+- [State database recovery](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/developer-guide/state-db-recovery.md): Developer reference for checking and repairing session storage.
+- [Secrets](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/secrets/index.md): Secret sources and profile boundaries.
+- [Backup and transfer](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/backup-and-transfer.md): Create and protect a local backup.

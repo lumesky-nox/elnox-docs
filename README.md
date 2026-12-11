@@ -22,6 +22,10 @@ This is a draft manual. It does not cover the full app or provide installer and 
 - [CLI commands](docs/reference/cli-commands.md)
 - [Slash commands](docs/reference/slash-commands.md)
 - [Security](docs/user-guide/security.md)
+- [Troubleshooting agent quality](docs/guides/troubleshooting-agent-quality.md)
+- [State database recovery](docs/developer-guide/state-db-recovery.md)
+- [Secrets](docs/user-guide/secrets/index.md)
+- [Backup and transfer](docs/user-guide/backup-and-transfer.md)
 - [Documentation index](llms.txt)
 
 Adapted guides retain the upstream MIT license and copyright notice.
