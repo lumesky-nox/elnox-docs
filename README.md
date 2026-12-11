@@ -17,6 +17,11 @@ This is a draft manual. It does not cover the full app or provide installer and 
 - [Local models](docs/user-guide/local-models.md)
 - [Skills system](docs/user-guide/features/skills.md)
 - [Use SOUL.md with Elnox](docs/guides/use-soul-with-elnox.md)
+- [Quickstart](docs/getting-started/quickstart.md)
+- [Configuration](docs/user-guide/configuration.md)
+- [CLI commands](docs/reference/cli-commands.md)
+- [Slash commands](docs/reference/slash-commands.md)
+- [Security](docs/user-guide/security.md)
 - [Documentation index](llms.txt)
 
 Adapted guides retain the upstream MIT license and copyright notice.

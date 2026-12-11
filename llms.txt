@@ -29,3 +29,11 @@
 - [Local models](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/local-models.md): Connect to an already running local model server.
 - [Skills system](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/features/skills.md): Local and project skills, structure and on-demand loading.
 - [Use SOUL.md with Elnox](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/guides/use-soul-with-elnox.md): Practical examples for durable personality instructions.
+
+## Getting started and reference
+
+- [Quickstart](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/getting-started/quickstart.md): First chat from a prepared Elnox setup.
+- [Configuration](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/configuration.md): Profile files, settings and environment variables.
+- [CLI commands](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/reference/cli-commands.md): Common terminal commands and their options.
+- [Slash commands](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/reference/slash-commands.md): Common in-chat commands.
+- [Security](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/security.md): Approvals, credentials, and TLS certificate trust.
