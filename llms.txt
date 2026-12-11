@@ -8,8 +8,8 @@
 
 ## Agent configuration
 
-- [Context files](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/context-files.md): Project instructions, context file precedence and discovery.
-- [Personality and SOUL.md](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/personality.md): The global persona file and session personality settings.
+- [Context files](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/features/context-files.md): Project instructions, context file precedence and discovery.
+- [Personality and SOUL.md](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/features/personality.md): The global persona file and session personality settings.
 
 ## Sessions and memory
 
@@ -21,3 +21,11 @@
 
 - [Agent profiles](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/profiles.md): Create and manage separate Elnox agents.
 - [Model providers](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/integrations/providers.md): Choose a provider, switch models, or set up a custom endpoint.
+
+## Skills, MCP and local models
+
+- [Native MCP setup](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/features/mcp.md): Add, list and restrict MCP tools.
+- [MCP configuration reference](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/reference/mcp-config-reference.md): Configuration keys and OAuth behavior.
+- [Local models](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/local-models.md): Connect to an already running local model server.
+- [Skills system](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/features/skills.md): Local and project skills, structure and on-demand loading.
+- [Use SOUL.md with Elnox](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/guides/use-soul-with-elnox.md): Practical examples for durable personality instructions.
