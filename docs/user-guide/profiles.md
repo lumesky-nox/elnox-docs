@@ -1,0 +1,472 @@
+<a id="profiles-running-multiple-agents"></a>
+
+# Agents: Running Multiple Agents
+
+Run multiple independent Elnox agents on the same machine — each with its own config, API keys, memory, sessions, skills, and gateway state.
+
+<a id="what-are-profiles"></a>
+
+## What are agents?
+
+An agent is a separate Elnox home directory. Each agent gets its own directory containing its own `config.yaml`, `.env`, `SOUL.md`, memories, sessions, skills, cron jobs, and state database. Elnox recognises a directory under `~/.elnox/profiles/` as an agent only when it carries one of those identity files (`config.yaml`, `.env`, `SOUL.md`, `profile.yaml`, `auth.json`, `state.db`); a bare directory left behind by logging or cron is ignored by `profile list`, gateways and `-p`. Agents let you run separate assistants for different purposes — a coding assistant, a personal bot, a research agent — without mixing up Elnox state.
+
+> [!CAUTION]
+> **Give every running agent its own home**
+> Never point two agent processes at the same Elnox home. Both write memory automatically, and each loads the other's writes into its system prompt at session start — so two writers on one home compound each other's state until it stops being anything you configured. Agents exist exactly to prevent this; agents that need shared memory should use an external memory provider instead.
+
+When you create an agent, it automatically becomes its own command. Create an agent called `coder` and you immediately have `coder chat`, `coder setup`, `coder gateway start`, etc.
+
+<a id="profiles-agents-and-bots"></a>
+
+### Agents, running agents, and bots
+
+These terms describe different parts of Elnox:
+
+- **Agent** is the persistent home for an assistant's configuration and data.
+  It keeps the same state across conversations and restarts. Agents were called
+  profiles before, which is why the CLI manages them with `elnox profile`.
+
+- **Running agent** is the Elnox assistant process that uses that configuration
+  and state. "Elnox Agent" also names the product.
+
+- **Roster agent** is an agent presented as a named entry in the Desktop and
+  Webapp Agents roster, with an avatar and a persistent agent chat.
+  The same agent remains accessible from the CLI. An agent joins the roster when
+  the Agents pane stores its roster presentation (title, avatar, section, hidden
+  state) in the agent's metadata and pins its canonical agent chat. An agent you
+  only ever drive from the CLI, Docker, or a gateway and never add to the roster
+  stays off it.
+
+- **Messaging bot** is an account on a platform such as Telegram, Discord, or
+  Slack, connected to Elnox through the gateway. Its
+  [bot token](#different-bot-tokens) identifies that platform account.
+
+- **Subagent** is a child assistant spawned by
+  `delegate_task` for a task, with a fresh
+  conversation. A separate conversation is different from a separate agent.
+
+## Quick start
+
+```bash
+elnox profile create coder       # creates profile + "coder" command alias
+elnox -p coder model              # configure the model for this profile
+coder chat                        # start chatting (uses the coder profile)
+```
+
+That's it. `coder` is now its own Elnox agent with its own config, memory, and state.
+
+<a id="creating-a-profile"></a>
+
+## Creating an agent
+
+> [!TIP]
+> To choose a provider without changing the default agent, run `elnox -p <name> model`. See [Model provider setup](../integrations/providers.md).
+
+<a id="blank-profile"></a>
+
+### Blank agent
+
+```bash
+elnox profile create mybot
+```
+
+Creates a fresh agent with bundled skills seeded. It gets the current agent's API keys (bot tokens and allowlists left out) and model, and shares the default agent's logins, the same as the Desktop **New agent** dialog's "Share keys & accounts" default. Run `mybot setup` for its gateway tokens.
+
+If a cloned agent has no model selection of its own, creation inherits the current agent's model without querying the provider's model catalog. The selected provider and model stay pinned to the source selection; URL and credential references still use the new agent's environment. The source's model-level key, key pointer and context-length settings are not copied. Explicit model selections continue to be validated.
+
+- `--isolated-auth` copies the logins (`auth.json`) once instead of sharing them. An agent created from a named agent always gets a copy of that agent's logins; its subscription (single-use OAuth) logins can't be copied, so for those providers the new agent reads the default agent's and `profile create` says so.
+- `--no-credentials` copies no keys, logins or model; run `mybot setup` afterwards.
+
+When a gateway is running for the current agent, `profile create` asks it to make the agent, so the CLI, the dashboard and the Desktop app all create through the same running process. With `ELNOX_TUI_GATEWAY_URL` set, the agent is made on that gateway's machine; if it can't be reached the command fails and nothing is created locally. With no gateway running, the agent is made in the terminal's own process, as before.
+
+If you plan to use this agent as a kanban worker (or want the kanban orchestrator to route work to it), pass `--description "<role>"` at create time so the orchestrator knows what it's good at:
+
+```bash
+elnox profile create researcher --description "Reads source code and external docs, writes findings."
+```
+
+You can also set or auto-generate the description later with `elnox profile describe` — see the Kanban guide for the full routing model.
+
+### Clone config only (`--clone`)
+
+```bash
+elnox profile create work --clone
+```
+
+Copies your current agent's `config.yaml`, `.env`, `SOUL.md`, skills, and the curated memory files `memories/MEMORY.md` and `memories/USER.md` into the new agent — memory is treated as part of the agent's identity, like `SOUL.md`. If `config.yaml` selects an external memory provider (`memory.provider`), that provider's own config travels too — its `<provider>/` directory or `<provider>.json` under the agent home, e.g. `hindsight/config.json` — so the clone's memory is available instead of silently off; a cloned `local_embedded` hindsight config still shares the source's embedded daemon and bank until you give the clone its own hindsight `profile`/`bank_id` ([#81815](https://github.com/NousResearch/hermes-agent/issues/81815)). Installed plugins travel too: `plugins/` (catalog, Git and hand-installed plugins, plus their install records) is copied, so a memory provider installed from the plugin catalog keeps working in the clone at the same revision and keeps its catalog install record. Plugin Python dependencies live in the shared environment and are not reinstalled. Sessions, `state.db`, cron jobs and everything else start empty. For a blank memory as well, create the agent without `--clone` or delete the two files afterwards; the agent never falls back to another agent's memory when they are absent. Edit `~/.elnox/profiles/work/.env` for different API keys, or `~/.elnox/profiles/work/SOUL.md` for a different personality.
+
+#### Keep a clone's imported agent setups synced (`--sync-imports`)
+
+If the source agent has run `elnox import-agent` (the `agent-importers` plugin), its `import-sync.json` records which external Claude Code / Codex / Cursor trees it imported. `--clone` leaves that manifest behind, so the clone gets a one-off copy of those skills and memories and stops there. Add `--sync-imports` to carry the manifest over:
+
+```bash
+elnox profile create work --clone --sync-imports
+elnox -p work import-agent --sync        # pulls changes from the same ~/.claude / ~/.codex / ~/.cursor
+```
+
+This is explicit, opt-in and one-directional, and it links the clone to the **external agent trees only** — never to the source agent. Both agents stay independent islands: editing the source's `config.yaml`, `SOUL.md` or skills afterwards never reaches the clone. `--clone-all` copies the manifest as part of the full copy.
+
+### Clone everything (`--clone-all`)
+
+```bash
+elnox profile create backup --clone-all
+```
+
+Copies **everything** — config, API keys, personality, all memories, skills, plugins. A complete working snapshot. Per-agent history is excluded (session history, `state.db`, `backups/`, `state-snapshots/`, `checkpoints/`) — these belong to the source agent and can reach tens of GB. When cloning from the default agent, the local-model runtime trees (`models/`, `runtimes/`, `node/` — downloaded weights and managed binaries, re-fetched on demand) are skipped too, as `elnox backup` already does, along with the host's own `portal-recovery/` and `lost+found/` at the root of `~/.elnox` (legacy recovery data and the volume's `lost+found/`, often unreadable by the agent). Same-named folders inside a skill or a named agent are still copied. **Cron jobs are not cloned** either: they are scheduled work bound to the source agent and its delivery channel, and a clone that inherited them would run every job twice (two gateways, same job ids). The new agent starts with an empty `cron/`. For a full backup including history and cron jobs, use `elnox profile export` or `elnox backup` instead.
+
+> [!NOTE]
+> **OAuth logins are shared, not copied**
+> Anthropic (Claude Pro/Max), OpenAI Codex, and xAI OAuth logins use **single-use refresh tokens** — a copy of one is not a second credential, it is the same credential with two owners, and the first agent to refresh it revokes it for every other copy. `--clone-all` (and a logins copy made by `--isolated-auth` or from a named agent) therefore drops those OAuth rows from the copy. The new agent keeps reading the login from the root `~/.elnox/auth.json`, and a token refresh performed inside any agent is written back to root, so all agents stay signed in. Static API keys are copied as usual. To give an agent its own separate OAuth login, run `elnox -p <name> auth add <provider>` inside it. That login is saved in the agent's own `auth.json`, also when root has no login for the provider yet, and from then on the agent uses it instead of the root login; root's `auth.json` is not changed. If the login cannot be saved, the command fails with an error instead of printing `Added`.
+
+<a id="clone-from-a-specific-profile"></a>
+
+### Clone from a specific agent
+
+```bash
+elnox profile create work --clone-from coder
+```
+
+`--clone-from <source>` selects the source agent directly and implies a config/skills/SOUL clone. Combine it with `--clone-all` when you want a full copy of that source agent:
+
+```bash
+elnox profile create work-backup --clone-from coder --clone-all
+```
+
+### Messaging channels are never cloned (`--clone-channels` to opt in)
+
+Every clone — `--clone`, `--clone-from`, `--clone-all`, and the dashboard / Desktop / TUI
+"clone from agent" option — copies the source **without its messaging channels**: bot tokens
+and allowlists (`TELEGRAM_BOT_TOKEN`, `DISCORD_ALLOWED_USERS`, `WHATSAPP_ENABLED`,
+`API_SERVER_KEY`, `WEBHOOK_SECRET`, …), the `platforms:` / `telegram:` / `discord:` sections of
+`config.yaml`, `gateway.multiplex_profiles` / `profile_routes`, and (for `--clone-all`) the
+pairing store, WhatsApp session and other per-bot state. Provider and tool API keys, the model
+block, memory settings, skills and `SOUL.md` are copied as before. The command prints which
+platforms were left behind.
+
+The reason is that a bot can only belong to one agent: two standalone gateways holding the
+same token fight over its long-poll, and a multiplexed gateway
+parks the duplicate adapter (and `elnox gateway migrate --multiplex` refuses with one
+duplicate-credential blocker per platform). Configure the new agent's own bots with
+`elnox -p <name> setup` or the dashboard Messaging page.
+
+```bash
+elnox profile create twin --clone --clone-channels   # keep the source's bots anyway
+```
+
+`--clone-channels` is refused when a running multiplexed gateway already serves the source
+(the copy would be parked immediately) — from the CLI, the dashboard and the TUI alike — and
+otherwise prints a warning naming the platforms now shared with the source. It is an error
+without a clone flag. `elnox profile list` prints the same warning for any existing
+agent whose bot credential is byte-identical to the default's, so older clones surface
+before they bite.
+
+**What counts as a channel setting** — the inventory is ownership-based and is judged in the
+*source* agent's plugin scope (its private `plugins/` adapters included):
+
+- every key an adapter declares (tokens, app/client ids, allowlists, allow-all switches, home
+  channels) and every key under its `<PLATFORM>_` prefix, including historical aliases
+  (`WECOM_*`, `SMS_*`/`TWILIO_*`, `QQ_*`, `HASS_*`, `EMAIL_*`);
+- gateway-wide channel policy `GATEWAY_ALLOW_ALL_USERS` / `GATEWAY_ALLOWED_USERS` and the
+  relay enrollment identity `GATEWAY_RELAY_ID` / `GATEWAY_RELAY_SECRET` / `GATEWAY_RELAY_DELIVERY_KEY`;
+- for `--clone-all`, per-bot state files **and directories** (`platforms/`, pairing ledgers,
+  `google_chat_user_tokens/`, `<platform>_*`).
+
+Credentials that a messaging adapter shares with a non-channel capability — `HASS_TOKEN`/`HASS_URL`
+(also the Home Assistant plugin's tools; plugin adapters declare these as `shared_env_prefixes`), `TWILIO_*` (also the telephony skill), `EMAIL_*` (also
+mail-sending scripts) — are stripped **only when the source's gateway would run that adapter**
+(the platform is enabled in its `config.yaml`, or its credential set is complete and not
+explicitly disabled). A source with `platforms.homeassistant.enabled: false` uses `HASS_TOKEN`
+as a tool key, so the clone keeps it. Allowlists and ports under those prefixes are always
+channel-only and always stripped.
+
+Clones are built in a hidden staging directory beside `profiles/` and published with one
+rename after the strip, so a running multiplexer (which rescans `profiles/` on create) can
+never start adapters on a half-copied tree. A symlinked source `.env`/`config.yaml` is
+materialized as a private copy first — the clone never writes through to the source.
+
+> [!TIP]
+> **Honcho memory + agents**
+> Memory providers get a hook when an agent that selects them is created or renamed. Honcho (1.2.0 and later) uses it to give a cloned agent its own AI peer in the same user workspace, and keeps that peer on rename; for an imported agent, run `elnox honcho sync`. Each agent builds its own observations and identity. See Honcho -- multiple agents for details.
+
+<a id="using-profiles"></a>
+
+## Using agents
+
+### Command aliases
+
+Every agent automatically gets a command alias at `~/.local/bin/<name>`:
+
+```bash
+coder chat                    # chat with the coder agent
+coder setup                   # configure coder's settings
+coder gateway start           # start coder's gateway
+coder doctor                  # check coder's health
+coder skills list             # list coder's skills
+coder config set model.default anthropic/claude-sonnet-4
+```
+
+The alias works with every elnox subcommand — it's just `elnox -p <name>` under the hood.
+
+### The `-p` flag
+
+You can also target an agent explicitly with any command:
+
+```bash
+elnox -p coder chat
+elnox --profile=coder doctor
+elnox chat -p coder -q "hello"    # works in any position
+```
+
+### Sticky default (`elnox profile use`)
+
+```bash
+elnox profile use coder
+elnox chat                   # now targets coder
+elnox tools                  # configures coder's tools
+elnox profile use default    # switch back
+```
+
+Sets a default so plain `elnox` commands target that agent. Like `kubectl config use-context`.
+
+If the sticky agent's directory is deleted by hand, Elnox refuses to run ordinary commands
+in the default agent instead, since they would read or write the wrong agent's state. Only
+the ways out still run, with a warning: `elnox profile list`, `elnox profile use default`, and
+`elnox uninstall` without `--data` or `--full` (those two stay refused; the interactive
+uninstall menu still offers a full wipe of the default agent behind its confirmation prompts).
+
+### Knowing where you are
+
+The CLI always shows which agent is active:
+
+- **Prompt**: `coder ❯` instead of `❯`
+- **Banner**: Shows `Profile: coder` on startup
+- **`elnox profile`**: Shows current agent name, path, model, gateway status
+
+<a id="profiles-vs-workspaces-vs-sandboxing"></a>
+
+## Agents vs workspaces vs sandboxing
+
+Agents are often confused with workspaces or sandboxes, but they are different things:
+
+- An **agent** gives Elnox its own state directory: `config.yaml`, `.env`, `SOUL.md`, sessions, memory, logs, cron jobs, and gateway state.
+- A **workspace** or **working directory** is where terminal commands start. That is controlled separately by `terminal.cwd`.
+- A **sandbox** is what limits filesystem access. Agents are **not** sandboxes.
+
+On the default `local` terminal backend, the agent still has the same filesystem access as your user account. A separate agent does not stop it from accessing folders outside its own directory.
+
+If you want an agent to start in a specific project folder, set an explicit absolute `terminal.cwd` in that agent's `config.yaml`:
+
+```yaml
+terminal:
+  backend: local
+  cwd: /absolute/path/to/project
+```
+
+Using `cwd: "."` on the local backend means "the directory Elnox was launched from", not "the agent directory".
+
+Also note:
+
+- `SOUL.md` can guide the model, but it does not enforce a workspace boundary.
+- Changes to `SOUL.md` take effect cleanly on a new session. Existing sessions may still be using the old prompt state.
+- Asking the model "what directory are you in?" is not a reliable isolation test. If you need a predictable starting directory for tools, set `terminal.cwd` explicitly.
+
+## Running gateways
+
+Each agent runs its own gateway as a separate process with its own bot token:
+
+```bash
+coder gateway start           # starts coder's gateway
+assistant gateway start       # starts assistant's gateway (separate process)
+```
+
+### Different bot tokens
+
+Each agent has its own `.env` file. Configure a different Telegram/Discord/Slack bot token in each:
+
+```bash
+# Edit coder's tokens
+nano ~/.elnox/profiles/coder/.env
+
+# Edit assistant's tokens
+nano ~/.elnox/profiles/assistant/.env
+```
+
+### Safety: token locks
+
+If two agents accidentally use the same bot token, the second gateway will be blocked with a clear error naming the conflicting agent. Supported for Telegram, Discord, Slack, WhatsApp, and Signal.
+
+### Persistent services
+
+```bash
+coder gateway install         # creates elnox-gateway-coder systemd/launchd service
+assistant gateway install     # creates elnox-gateway-assistant service
+```
+
+Each agent gets its own service name. They run independently.
+
+
+<a id="configuring-profiles"></a>
+
+## Configuring agents
+
+Each agent has its own:
+
+- **`config.yaml`** — model, provider, toolsets, all settings
+- **`.env`** — API keys, bot tokens
+- **`SOUL.md`** — personality and instructions
+
+```bash
+coder config set model.default anthropic/claude-sonnet-4
+echo "You are a focused coding assistant." > ~/.elnox/profiles/coder/SOUL.md
+```
+
+If you want this agent to work in a specific project by default, also set its own `terminal.cwd`:
+
+```bash
+coder config set terminal.cwd /absolute/path/to/project
+```
+
+### From the dashboard
+
+The web dashboard
+is a machine-level surface that can manage **any** agent's config, API
+keys, skills, MCPs, and model via the agent switcher in its sidebar — no
+per-agent dashboard needed. `coder dashboard` routes to the machine
+dashboard with the `coder` agent preselected. The dashboard's Chat tab
+also follows the switcher, spawning a conversation under the selected
+agent's home.
+
+Note: "Set as active" on the dashboard's Profiles page is the sticky
+default for **future CLI/gateway runs** (same as `elnox profile use`) —
+to edit an agent from the dashboard, use the switcher instead.
+
+<a id="managing-profiles"></a>
+
+## Managing agents
+
+```bash
+elnox profile list           # show all profiles with status
+elnox profile show coder     # detailed info for one profile
+elnox profile rename coder dev-bot   # rename (updates alias; removes the old name's gateway service)
+elnox profile migrate-identity coder dev-bot   # retry a rename's identity migration
+elnox profile purge-identity dev-bot   # retry a delete's identity purge
+elnox profile export coder   # pack into coder.tar.gz (shareable; keys stripped)
+elnox profile import coder.tar.gz   # install an archive as a new profile
+```
+
+In chat, the same two live as `/export` and `/import` — and in the desktop app as **⌘K → Export agent…** / **Import agent…**. See [Sharing an agent](#sharing-a-profile).
+
+<a id="naming-the-default-profile"></a>
+
+### Naming the default agent
+
+The default agent's internal ID is always `default` — it can't be truly
+renamed because `~/.elnox` is the installation root. Renaming it instead
+sets a **display name**, which UI surfaces show in place of the bare ID:
+
+```bash
+elnox profile rename default Harumesu   # Unicode fine: 小助手
+```
+
+The display name appears in `elnox profile list`/`show`, the `/profile`
+chat command, the dashboard, and the desktop app (including the Agents
+roster). It is presentation-only: `-p default`, service names, cron jobs,
+and every other reference keep using the canonical `default` ID. It is
+stored as `display_name` in `~/.elnox/profile.yaml`; remove that line to
+revert. Named agents can carry a `display_name` too (it survives a real
+rename), but `rename` for them still renames the agent itself.
+
+<a id="deleting-a-profile"></a>
+
+## Deleting an agent
+
+```bash
+elnox profile delete coder
+```
+
+This stops the gateway, removes the systemd/launchd service, removes the command alias, and deletes all agent data. You'll be asked to type the agent name to confirm.
+
+Use `--yes` to skip confirmation: `elnox profile delete coder --yes`
+
+> [!NOTE]
+> You cannot delete the default agent (`~/.elnox`). To remove everything, use `elnox uninstall`.
+
+## Tab completion
+
+```bash
+# Bash
+eval "$(elnox completion bash)"
+
+# Zsh
+eval "$(elnox completion zsh)"
+```
+
+Add the line to your `~/.bashrc` or `~/.zshrc` for persistent completion. Completes agent names after `-p`, agent subcommands, and top-level commands.
+
+## How it works
+
+Agents use the `ELNOX_HOME` environment variable. When you run `coder chat`, the wrapper script sets `ELNOX_HOME=~/.elnox/profiles/coder` before launching elnox. Since 119+ files in the codebase resolve paths via `get_elnox_home()`, Elnox state automatically scopes to the agent's directory — config, sessions, memory, skills, state database, gateway PID, logs, and cron jobs.
+
+This is separate from terminal working directory. Tool execution starts from `terminal.cwd` (or the launch directory when `cwd: "."` on the local backend), not automatically from `ELNOX_HOME`.
+
+On host installs, tool subprocesses keep your real OS-user `HOME` by default so
+existing CLI credentials under `~` keep working across agents. Agent data is
+isolated by `ELNOX_HOME`, not by changing `HOME`. Container backends still use
+`{ELNOX_HOME}/home` for persistent tool state, and host users who need strict
+per-agent tool config can opt in with `terminal.home_mode: profile`.
+
+This means two things that are easy to mix up:
+
+- `ELNOX_HOME` is the agent boundary. It controls Elnox config, `.env`,
+  memory, sessions, skills, logs, cron jobs, gateway state, and other Elnox
+  data.
+- `HOME` is the operating-system/user home that external CLIs expect. On host
+  installs, Elnox keeps it as the real user home by default so tools like
+  `git`, `ssh`, `gh`, `az`, `npm`, Claude Code, and Codex find the same
+  credentials they use in your normal shell.
+
+The tradeoff is that host agents share normal user-level CLI state by default.
+If you need separate CLI identities per agent, set `terminal.home_mode:
+profile` in that agent's `config.yaml`. In that mode Elnox launches tool
+subprocesses with `HOME={ELNOX_HOME}/home`; you then need to initialize or link
+the agent-specific `~/.ssh`, `~/.gitconfig`, `~/.config/gh`, cloud CLI auth,
+Claude/Codex auth, npm state, and similar files inside that agent home.
+
+Elnox also exposes `ELNOX_REAL_HOME` to subprocesses so scripts can still find
+the actual account home when `home_mode: profile` is active.
+
+The default agent is simply `~/.elnox` itself. No migration needed — existing installs work identically.
+
+<a id="sharing-a-profile"></a>
+
+## Sharing an agent
+
+An agent you built on one machine can go to another — your own workstation, a teammate's laptop, or the community. Two paths:
+
+**Send a file.** `/export` packs the agent into one `.tar.gz` — skills, memory, persona, crons, plugins, settings, and (from the desktop) your theme and layout. API keys are stripped. The recipient runs `/import`.
+
+Machine-specific PM state is not portable. Export, import, and distribution
+install exclude `installs/`, `tools/`, and `cache/` at an agent's root.
+Backup and restore apply the same rule to the default home and named agents.
+Older archives cannot replace the destination machine's PM selections or tools.
+Files such as `plugins/example/facts.json` and `skills/example/tools/helper.py`
+remain user data and are preserved. Install dependencies on the destination
+through PM, rather than copying environments.
+
+```bash
+# In chat, run /export, hand over the file, and they run /import on it
+elnox profile export coder
+elnox profile import ./coder.tar.gz --name coder
+```
+
+**Publish a distribution.** Package the agent as a **git repository** so recipients install it with one command and pull versioned updates later. Carries the SOUL, config, skills, cron jobs, and MCP connections; credentials, memories, and sessions stay per-machine.
+
+```bash
+# Install a whole agent from a git repo
+elnox profile install github.com/you/research-bot --alias
+
+# Update later when the author ships a new version (keeps your memories + .env)
+elnox profile update research-bot
+```
+
+Use an export file for a one-time handoff or move. Review archives before sharing them: configuration, memories, and personal instructions can still be sensitive even when credentials are stripped.

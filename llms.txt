@@ -16,3 +16,8 @@
 - [Sessions](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/sessions.md): How Elnox saves, resumes, and organizes conversations.
 - [Session storage recovery](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/session-storage-recovery.md): How to respond when Elnox refuses to write to its session database.
 - [Persistent memory](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/features/memory.md): Built-in memory and user-profile stores, configuration, and write approval.
+
+## Profiles and model setup
+
+- [Agent profiles](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/user-guide/profiles.md): Create and manage separate Elnox agents.
+- [Model providers](https://raw.githubusercontent.com/lumesky-nox/elnox-docs/main/docs/integrations/providers.md): Choose a provider, switch models, or set up a custom endpoint.

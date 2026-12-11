@@ -15,7 +15,7 @@ Both are stored in `~/.elnox/memories/` and are injected into the system prompt 
 
 > [!CAUTION]
 > **One agent per Elnox home**
-> Don't point two agent processes at the same Elnox home directory. Memory writes are automatic and load back into the system prompt at session start, so two writers sharing one home will compound each other's entries into state neither of them (nor you) authored. Memory is scoped per agent by design — give the second process its own agent, and if they need shared memory, use an external memory provider instead.
+> Don't point two agent processes at the same Elnox home directory. Memory writes are automatic and load back into the system prompt at session start, so two writers sharing one home will compound each other's entries into state neither of them (nor you) authored. Memory is scoped per [agent](../profiles.md) by design — give the second process its own agent, and if they need shared memory, use an external memory provider instead.
 
 > [!NOTE]
 > Character limits keep memory focused. Memory does **not** auto-compact: when a

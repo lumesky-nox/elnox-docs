@@ -10,6 +10,8 @@ This is a draft manual. It does not cover the full app or provide installer and 
 - [Sessions](docs/user-guide/sessions.md)
 - [Session storage recovery](docs/user-guide/session-storage-recovery.md)
 - [Persistent memory](docs/user-guide/features/memory.md)
+- [Agent profiles](docs/user-guide/profiles.md)
+- [Model providers](docs/integrations/providers.md)
 - [Documentation index](llms.txt)
 
 Adapted guides retain the upstream MIT license and copyright notice.
