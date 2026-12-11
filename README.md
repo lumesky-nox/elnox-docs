@@ -7,6 +7,9 @@ This is a draft manual. It does not cover the full app or provide installer and 
 - [Webapp authentication: one owner per Elnox](docs/webapp-auth.md#one-owner-per-elnox)
 - [Context files](docs/context-files.md)
 - [Personality and SOUL.md](docs/personality.md)
+- [Sessions](docs/user-guide/sessions.md)
+- [Session storage recovery](docs/user-guide/session-storage-recovery.md)
+- [Persistent memory](docs/user-guide/features/memory.md)
 - [Documentation index](llms.txt)
 
 Adapted guides retain the upstream MIT license and copyright notice.
